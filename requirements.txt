@@ -1,0 +1,15 @@
+# SessionReplay v1.0 Requirements
+# ================================
+# No external dependencies required!
+# This tool uses only Python's standard library.
+#
+# Standard library modules used:
+# - sqlite3 (database storage)
+# - json (data serialization)
+# - argparse (CLI interface)
+# - uuid (session/event IDs)
+# - pathlib (path handling)
+# - datetime (timestamps)
+# - typing (type hints)
+#
+# Python 3.8+ required

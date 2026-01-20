@@ -1,0 +1,285 @@
+================================================================================
+                       SESSIONREPLAY v1.0 CHEAT SHEET
+================================================================================
+
+QUICK START
+-----------
+# Start recording:
+sessionreplay start AGENT --task "description"
+
+# Log events:
+sessionreplay log ID --type input "content"
+sessionreplay log ID --type output "content"
+sessionreplay log ID --type decision "content" --reasoning "why"
+sessionreplay log ID --type error "content"
+sessionreplay log ID --type tool "tool_name"
+
+# End recording:
+sessionreplay end ID --status completed --summary "what happened"
+
+# Replay:
+sessionreplay replay ID
+
+================================================================================
+
+CLI COMMANDS
+------------
+
+START SESSION
+  sessionreplay start AGENT --task "description"
+  sessionreplay start FORGE --task "Build new feature"
+  sessionreplay start ATLAS -t "Debug API issue" -m '{"priority":"HIGH"}'
+
+LOG EVENTS
+  sessionreplay log SESSION_ID --type TYPE "content"
+  
+  Event Types:
+    input      - User input received
+    output     - Agent output generated
+    decision   - Decision made (add --reasoning "why")
+    error      - Error occurred
+    tool       - Tool/function called
+    context    - Context loaded
+    checkpoint - Checkpoint saved
+
+  Examples:
+    sessionreplay log abc123 --type input "User requested feature X"
+    sessionreplay log abc123 --type decision "Using approach Y" --reasoning "Better perf"
+    sessionreplay log abc123 --type error "File not found"
+    sessionreplay log abc123 --type tool "write_file"
+
+END SESSION
+  sessionreplay end SESSION_ID --status STATUS --summary "text"
+  
+  Statuses: completed, failed, interrupted
+  
+  Examples:
+    sessionreplay end abc123 --status completed --summary "Feature built"
+    sessionreplay end abc123 --status failed --summary "API timeout"
+
+REPLAY SESSION
+  sessionreplay replay SESSION_ID [--delay SECONDS]
+  
+  Examples:
+    sessionreplay replay abc123
+    sessionreplay replay abc123 --delay 0.1   # Faster
+    sessionreplay replay abc123 --delay 2.0   # Slower
+
+LIST SESSIONS
+  sessionreplay list [--agent NAME] [--status STATUS] [--days N] [--limit N]
+  
+  Examples:
+    sessionreplay list
+    sessionreplay list --agent FORGE
+    sessionreplay list --status FAILED
+    sessionreplay list --days 3 --limit 10
+
+SEARCH SESSIONS
+  sessionreplay search "keyword"
+  
+  Searches: task, summary, event content
+
+EXPORT SESSION
+  sessionreplay export SESSION_ID --format FORMAT
+  
+  Formats: json, md
+  
+  Examples:
+    sessionreplay export abc123 --format json > session.json
+    sessionreplay export abc123 --format md > session.md
+
+STATISTICS
+  sessionreplay stats
+
+ACTIVE SESSION
+  sessionreplay active AGENT_NAME
+
+CLEANUP
+  sessionreplay cleanup --days N
+  
+  Example:
+    sessionreplay cleanup --days 30
+
+================================================================================
+
+PYTHON API
+----------
+
+from sessionreplay import SessionReplay
+
+replay = SessionReplay()  # Uses ~/.sessionreplay/sessions.db
+replay = SessionReplay(db_path=Path("./custom.db"))  # Custom location
+
+# ===== SESSION MANAGEMENT =====
+
+session_id = replay.start_session("FORGE", task="Build feature")
+session_id = replay.start_session("ATLAS", task="Debug", metadata={"key": "value"})
+
+replay.end_session(session_id, status="COMPLETED", summary="Done!")
+replay.end_session(session_id, status="FAILED", summary="Error occurred")
+
+session = replay.get_session(session_id)  # Get session details
+active = replay.get_active_session("FORGE")  # Get running session
+
+# ===== EVENT LOGGING =====
+
+replay.log_input(session_id, "User said hello")
+replay.log_output(session_id, "Agent response")
+replay.log_decision(session_id, "Using X", reasoning="Because Y")
+replay.log_error(session_id, "Error message", error_type="TypeError")
+replay.log_tool_call(session_id, "tool_name", {"param": "value"}, "result")
+replay.log_context(session_id, "Loaded user preferences")
+replay.log_checkpoint(session_id, "Phase 1", {"tests": 10})
+
+# ===== REPLAY & ANALYSIS =====
+
+events = replay.get_session_events(session_id)
+events = replay.get_session_events(session_id, event_types=["DECISION", "ERROR"])
+replay.replay_session(session_id, delay=0.5)  # Interactive replay
+
+# ===== SEARCH & LISTING =====
+
+sessions = replay.list_sessions()
+sessions = replay.list_sessions(agent_name="FORGE")
+sessions = replay.list_sessions(status="FAILED")
+sessions = replay.list_sessions(since=datetime.now() - timedelta(days=7))
+
+results = replay.search_sessions("keyword")
+
+# ===== EXPORT =====
+
+json_str = replay.export_session(session_id, format="json")
+md_str = replay.export_session(session_id, format="md")
+
+# ===== STATISTICS =====
+
+stats = replay.get_stats()
+# Returns: total_sessions, total_events, avg_events_per_session,
+#          sessions_by_status, sessions_by_agent, events_by_type,
+#          recent_sessions_24h, database_path
+
+# ===== CLEANUP =====
+
+replay.delete_session(session_id)
+count = replay.cleanup_old_sessions(days=30)
+
+================================================================================
+
+EVENT TYPE REFERENCE
+--------------------
+
+Type        | Symbol | Description
+------------|--------|----------------------------------
+START       | [>>]   | Session started
+INPUT       | [IN]   | User input received
+OUTPUT      | [OUT]  | Agent output generated
+DECISION    | [!!]   | Decision made (with reasoning)
+ERROR       | [XX]   | Error occurred
+TOOL_CALL   | [FN]   | Tool/function called
+CONTEXT     | [CTX]  | Context loaded
+CHECKPOINT  | [CP]   | Checkpoint saved
+END         | [<<]   | Session ended
+
+================================================================================
+
+SESSION STATUSES
+----------------
+
+RUNNING     - Session in progress
+COMPLETED   - Session finished successfully
+FAILED      - Session ended with error
+INTERRUPTED - Session was stopped early
+PAUSED      - Session temporarily paused
+
+================================================================================
+
+COMMON PATTERNS
+---------------
+
+# Pattern 1: Record a complete task
+session_id = replay.start_session("FORGE", task="Build feature")
+try:
+    replay.log_input(session_id, "User request")
+    replay.log_decision(session_id, "Approach chosen")
+    # ... do work ...
+    replay.log_output(session_id, "Result")
+    replay.end_session(session_id, status="COMPLETED")
+except Exception as e:
+    replay.log_error(session_id, str(e))
+    replay.end_session(session_id, status="FAILED", summary=str(e))
+
+# Pattern 2: Debug a failure
+failed = replay.list_sessions(status="FAILED", limit=1)
+if failed:
+    replay.replay_session(failed[0]['session_id'])
+
+# Pattern 3: Compare agent performance
+stats = replay.get_stats()
+for agent, count in stats['sessions_by_agent'].items():
+    failed = len([s for s in replay.list_sessions(agent_name=agent, status="FAILED")])
+    print(f"{agent}: {count} sessions, {failed} failed")
+
+================================================================================
+
+FILE LOCATIONS
+--------------
+
+Default database:  ~/.sessionreplay/sessions.db
+Custom database:   Specified via --db flag or db_path parameter
+
+================================================================================
+
+TIPS & TRICKS
+-------------
+
+1. Use descriptive task names for easy searching later
+2. Always include reasoning with decisions
+3. Log errors with error_type for categorization
+4. Use checkpoints for long multi-phase sessions
+5. Export important sessions to Markdown for documentation
+6. Regularly cleanup old sessions to save disk space
+7. Use custom database paths for project isolation
+
+================================================================================
+
+INTEGRATION WITH OTHER TOOLS
+----------------------------
+
+# With AgentHealth:
+from agenthealth import AgentHealth
+health = AgentHealth()
+# Use same session_id for correlation
+
+# With SynapseLink:
+from synapselink import quick_send
+# Notify team of failed sessions
+
+================================================================================
+
+TROUBLESHOOTING
+---------------
+
+Error: "Session not found"
+  - Check session ID spelling
+  - Use 'sessionreplay list' to find valid IDs
+
+Error: "Session is not running"
+  - Session already ended
+  - Start a new session
+
+Error: "Database locked"
+  - Another process is using the database
+  - Wait or use separate database
+
+================================================================================
+
+LINKS
+-----
+
+GitHub:     https://github.com/DonkRonk17/SessionReplay
+Docs:       See README.md and EXAMPLES.md
+Support:    Team Brain Synapse
+
+================================================================================
+                      SessionReplay v1.0 - Debug in Minutes
+================================================================================
