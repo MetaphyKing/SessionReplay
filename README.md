@@ -1,3 +1,5 @@
+<img width="1536" height="1024" alt="image" src="https://github.com/user-attachments/assets/5144043c-8bcd-4f49-b46e-4066c7949f5d" />
+
 # SessionReplay v1.0
 
 **Record, replay, and analyze AI agent sessions. Debug failures in minutes, not hours.**
@@ -620,6 +622,9 @@ pip install -e .
 ```
 
 ---
+
+<img width="1536" height="1024" alt="image" src="https://github.com/user-attachments/assets/88f1b263-cd37-45ff-8034-dfc89be1f1d2" />
+
 
 ## 🤝 **Contributing**
 
